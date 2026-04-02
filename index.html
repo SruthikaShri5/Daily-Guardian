@@ -1,15 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0F172A" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>RunAnywhere AI Starter</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
-</head>
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="description" content="Daily Guardian — private, offline-first AI companion" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Guardian" />
+    <title>Daily Guardian</title>
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar__brand">
+          <span class="topbar__icon" aria-hidden="true">🛡️</span>
+          <div>
+            <h1 class="topbar__title">Daily Guardian</h1>
+            <p id="conn-badge" class="topbar__meta">Local · Private</p>
+          </div>
+        </div>
+        <p id="model-status" class="topbar__status">Starting…</p>
+      </header>
+
+      <main class="views">
+        <!-- Home -->
+        <section id="view-home" class="view view--active" aria-label="Home">
+          <div class="hero">
+            <p class="hero__tag">Your data stays on this device</p>
+            <h2 class="hero__headline">Ask, list, remember — offline.</h2>
+            <p class="hero__text">
+              Voice assistant, shopping list, reminders, and read-aloud. No cloud required for AI features.
+            </p>
+            <button type="button" class="btn btn--primary btn--large" id="btn-home-voice">
+              Talk to Guardian
+            </button>
+            <div class="stats" id="home-stats">
+              <div class="stat"><span id="stat-list">0</span><small>List items</small></div>
+              <div class="stat"><span id="stat-rem">0</span><small>Reminders</small></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Voice -->
+        <section id="view-voice" class="view" aria-label="Voice assistant">
+          <div class="panel">
+            <p id="voice-status" class="panel__status">Load models on first launch</p>
+            <div id="voice-progress" class="loadbar hidden"><div id="voice-progress-fill" class="loadbar__fill"></div></div>
+            <button type="button" id="btn-mic" class="mic" disabled aria-label="Start speaking">
+              <span class="mic__ring"></span>
+              <span class="mic__glyph">🎤</span>
+            </button>
+            <p id="voice-hint" class="hint">Tap the mic, speak, then tap again to finish.</p>
+            <div class="bubble bubble--user">
+              <span class="bubble__label">You</span>
+              <p id="voice-user" class="bubble__text muted">…</p>
+            </div>
+            <div class="bubble bubble--ai">
+              <span class="bubble__label">Guardian</span>
+              <p id="voice-ai" class="bubble__text">Ready when you are.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Shopping -->
+        <section id="view-list" class="view" aria-label="Shopping list">
+          <div class="panel">
+            <h2 class="panel__title">Shopping list</h2>
+            <form id="form-add-item" class="row">
+              <input type="text" id="input-item" placeholder="Add an item…" autocomplete="off" />
+              <button type="submit" class="btn btn--primary">Add</button>
+            </form>
+            <ul id="shopping-ul" class="checklist"></ul>
+            <button type="button" id="btn-clear-bought" class="btn btn--ghost">Clear purchased</button>
+          </div>
+        </section>
+
+        <!-- Reminders -->
+        <section id="view-reminders" class="view" aria-label="Reminders">
+          <div class="panel">
+            <h2 class="panel__title">Reminders</h2>
+            <form id="form-reminder" class="form-stack">
+              <input type="text" id="input-rem-text" placeholder="What to remember?" required />
+              <input type="datetime-local" id="input-rem-when" required />
+              <button type="submit" class="btn btn--primary">Schedule</button>
+            </form>
+            <p class="hint small">Alerts fire while this tab is open. For system popups, enable below.</p>
+            <button type="button" class="btn btn--ghost" id="btn-notify" style="width:100%;margin-bottom:0.75rem">
+              Enable notifications
+            </button>
+            <ul id="reminders-ul" class="reminder-list"></ul>
+          </div>
+        </section>
+
+        <!-- Reader -->
+        <section id="view-reader" class="view" aria-label="Read aloud">
+          <div class="panel">
+            <h2 class="panel__title">Read aloud</h2>
+            <p class="hint small">Paste text from labels, menus, or messages. Uses your device’s offline-capable voice when available.</p>
+            <textarea id="reader-text" rows="6" placeholder="Paste or type text here…"></textarea>
+            <div class="row">
+              <button type="button" id="btn-read" class="btn btn--primary">Read aloud</button>
+              <button type="button" id="btn-stop-read" class="btn btn--ghost">Stop</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="nav" aria-label="Main">
+        <button type="button" class="nav__btn nav__btn--active" data-view="home" aria-current="page">
+          <span class="nav__ico">⌂</span> Home
+        </button>
+        <button type="button" class="nav__btn" data-view="voice"><span class="nav__ico">🎤</span> Voice</button>
+        <button type="button" class="nav__btn" data-view="list"><span class="nav__ico">☰</span> List</button>
+        <button type="button" class="nav__btn" data-view="reminders"><span class="nav__ico">⏰</span> Alerts</button>
+        <button type="button" class="nav__btn" data-view="reader"><span class="nav__ico">📖</span> Read</button>
+      </nav>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
